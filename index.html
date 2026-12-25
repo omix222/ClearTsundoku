@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>積読解消アプリ</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="app">
+    <h1>📚 積読解消アプリ</h1>
+
+    <section class="card">
+      <label for="stock">いまの積読の冊数</label>
+      <div class="row">
+        <button type="button" id="minus" aria-label="1冊減らす">−</button>
+        <input type="number" id="stock" min="0" max="9999" value="0" inputmode="numeric">
+        <button type="button" id="plus" aria-label="1冊増やす">＋</button>
+        <span>冊</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <p id="message" class="message" aria-live="polite">ボタンを押して、読書への一言をもらいましょう。</p>
+      <button type="button" id="cheer" class="primary">気分があがる一言をもらう</button>
+    </section>
+
+    <section class="card">
+      <h2>今日の完了回数</h2>
+      <p class="count"><span id="done">0</span> 回</p>
+      <button type="button" id="finish" class="primary">1冊読み終えた！</button>
+      <button type="button" id="reset" class="sub">今日の回数をリセット</button>
+    </section>
+  </main>
+  <script src="./app.js"></script>
+</body>
+</html>
