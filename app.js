@@ -63,7 +63,20 @@
     save(KEY_STOCK, String(n));
   }
 
-  var QUOTE_API = 'https://dummyjson.com/quotes/random';
+  var QUOTES = [
+    ['読書は、他人の頭で考えることである。', 'ショーペンハウアー'],
+    ['本を読まない人は、字の読めない人と変わらない。', 'マーク・トウェイン'],
+    ['千里の道も一歩から。', '老子'],
+    ['為せば成る、為さねば成らぬ何事も。', '上杉鷹山'],
+    ['学びて思わざれば則ち罔し、思いて学ばざれば則ち殆し。', '孔子'],
+    ['今日という日は、残された人生の最初の一日である。', 'チャールズ・ディードリッヒ'],
+    ['知識への投資は、常に最高の利益を生む。', 'ベンジャミン・フランクリン'],
+    ['天は人の上に人を造らず、人の下に人を造らず。', '福沢諭吉'],
+    ['困難の中に、機会がある。', 'アルベルト・アインシュタイン'],
+    ['本は、心の栄養である。', 'ヴォルテール'],
+    ['やってみせ、言って聞かせて、させてみて、ほめてやらねば、人は動かじ。', '山本五十六'],
+    ['継続は力なり。', '住岡夜晃']
+  ];
   var requestId = 0;
 
   function localCheer() {
@@ -75,25 +88,14 @@
     msgEl.textContent = pool[i];
   }
 
-  // 偉人の名言を無料API（dummyjson.com, キー不要）から取得。失敗時はローカルの一言にフォールバック。
+  // 偉人の名言（日本語）をランダム表示する。
+  var lastQuote = -1;
   function cheer() {
-    var id = ++requestId;
-    msgEl.textContent = '名言を取得中…';
-    if (typeof fetch !== 'function') { localCheer(); return; }
-    fetch(QUOTE_API)
-      .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
-      .then(function (data) {
-        if (id !== requestId) return;
-        if (!data || !data.quote) throw new Error('invalid response');
-        msgEl.textContent = '\u201C' + data.quote + '\u201D \u2014 ' + (data.author || 'Unknown');
-      })
-      .catch(function () {
-        if (id !== requestId) return;
-        localCheer();
-      });
+    var i;
+    do { i = Math.floor(Math.random() * QUOTES.length); }
+    while (QUOTES.length > 1 && i === lastQuote);
+    lastQuote = i;
+    msgEl.textContent = '\u300C' + QUOTES[i][0] + '\u300D \u2014 ' + QUOTES[i][1];
   }
 
   document.getElementById('plus').addEventListener('click', function () { setStock(getStock() + 1); });
