@@ -63,13 +63,37 @@
     save(KEY_STOCK, String(n));
   }
 
-  function cheer() {
+  var QUOTE_API = 'https://dummyjson.com/quotes/random';
+  var requestId = 0;
+
+  function localCheer() {
     var pool = getStock() >= 10 ? MESSAGES.concat(MANY_MESSAGES) : MESSAGES;
     var i;
     do { i = Math.floor(Math.random() * pool.length); }
-    while (pool.length > 1 && pool[i] === msgEl.textContent && i === lastIndex);
+    while (pool.length > 1 && i === lastIndex);
     lastIndex = i;
     msgEl.textContent = pool[i];
+  }
+
+  // 偉人の名言を無料API（dummyjson.com, キー不要）から取得。失敗時はローカルの一言にフォールバック。
+  function cheer() {
+    var id = ++requestId;
+    msgEl.textContent = '名言を取得中…';
+    if (typeof fetch !== 'function') { localCheer(); return; }
+    fetch(QUOTE_API)
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (id !== requestId) return;
+        if (!data || !data.quote) throw new Error('invalid response');
+        msgEl.textContent = '\u201C' + data.quote + '\u201D \u2014 ' + (data.author || 'Unknown');
+      })
+      .catch(function () {
+        if (id !== requestId) return;
+        localCheer();
+      });
   }
 
   document.getElementById('plus').addEventListener('click', function () { setStock(getStock() + 1); });
@@ -79,6 +103,7 @@
   document.getElementById('finish').addEventListener('click', function () {
     setDone(getDone() + 1);
     setStock(getStock() - 1);
+    requestId++;
     msgEl.textContent = '読了おめでとう！積読がまた1冊減りました 🎉';
   });
   document.getElementById('reset').addEventListener('click', function () { setDone(0); });
