@@ -63,7 +63,9 @@
     save(KEY_STOCK, String(n));
   }
 
-  var QUOTE_API = 'https://dummyjson.com/quotes/random';
+  // 日本語版ウィキクォート（MediaWiki API、キー不要、CORS対応、CC BY-SA 4.0）
+  var QUOTE_API = 'https://ja.wikiquote.org/w/api.php?action=query&generator=random&grnnamespace=0&grnlimit=5' +
+    '&prop=revisions&rvprop=content&rvslots=main&format=json&formatversion=2&origin=*';
   var requestId = 0;
 
   function localCheer() {
@@ -75,7 +77,34 @@
     msgEl.textContent = pool[i];
   }
 
-  // 偉人の名言を無料API（dummyjson.com, キー不要）から取得。失敗時はローカルの一言にフォールバック。
+  function stripWiki(t) {
+    return t
+      .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1')
+      .replace(/'{2,}/g, '')
+      .replace(/<[^>]*>/g, '')
+      .replace(/\{\{[^}]*\}\}/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  // ウィキテキストの「* 名言 --[[人物]]」形式の行から名言を抽出
+  function extractQuotes(wikitext) {
+    var out = [];
+    wikitext.split('\n').forEach(function (line) {
+      var m = /^\*(?![*:])\s*(.+?)\s*[-－―]{1,2}\s*(.+)$/.exec(line);
+      if (!m) return;
+      var quote = stripWiki(m[1]);
+      var author = stripWiki(m[2].split(/[『（(]/)[0]);
+      if (quote.length < 8 || quote.length > 100) return;
+      if (author.length < 1 || author.length > 20) return;
+      if (!/[぀-ヿ一-鿿]/.test(quote)) return;
+      if (/[\[\]{}|<>=]|https?:/.test(quote + author)) return;
+      out.push({ quote: quote, author: author });
+    });
+    return out;
+  }
+
+  // 偉人の名言を無料API（日本語版ウィキクォート）から取得。失敗時はローカルの一言にフォールバック。
   function cheer() {
     var id = ++requestId;
     msgEl.textContent = '名言を取得中…';
@@ -87,8 +116,16 @@
       })
       .then(function (data) {
         if (id !== requestId) return;
-        if (!data || !data.quote) throw new Error('invalid response');
-        msgEl.textContent = '\u201C' + data.quote + '\u201D \u2014 ' + (data.author || 'Unknown');
+        var pages = (data && data.query && data.query.pages) || [];
+        var all = [];
+        pages.forEach(function (p) {
+          var rev = p.revisions && p.revisions[0];
+          var text = rev && rev.slots && rev.slots.main && rev.slots.main.content;
+          if (text) all = all.concat(extractQuotes(text));
+        });
+        if (!all.length) throw new Error('no quotes');
+        var q = all[Math.floor(Math.random() * all.length)];
+        msgEl.textContent = '「' + q.quote + '」 — ' + q.author;
       })
       .catch(function () {
         if (id !== requestId) return;
